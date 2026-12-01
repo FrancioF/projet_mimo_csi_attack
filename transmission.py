@@ -1,94 +1,17 @@
-# transmission.py
 
+    
+  
 import numpy as np
+from config import CFG
+def block_error_probability(sinr,threshold):
+    margin=np.asarray(sinr)-np.asarray(threshold)
+    return np.clip(.5/(1+np.exp(np.clip(margin/1.5,-30,30))),0,.5)
+def measure_bler(p,rng=None):
+    rng=rng or np.random.default_rng(CFG.seed)
+    return rng.binomial(CFG.blocks_per_slot,np.asarray(p))/CFG.blocks_per_slot
+def performance(sinr,mcs,rank,bler):
+    eff=np.maximum(.1,(np.asarray(mcs)+1)/2)
+    throughput=eff*np.asarray(rank)*(1-np.asarray(bler))
+    capacity=np.asarray(rank)*np.log2(1+10**(np.asarray(sinr)/10)/np.asarray(rank))
+    return throughput,capacity
 
-
-class TransmissionModel:
-
-    def __init__(self, bandwidth_hz):
-
-        self.bandwidth_hz = bandwidth_hz
-
-    def calculate_capacity(
-        self,
-        snr_db,
-        singular_values,
-        rank
-    ):
-
-        if rank <= 0:
-            return 0.0
-
-        snr_linear = 10 ** (
-            snr_db / 10
-        )
-
-        selected_values = (
-            singular_values[:rank]
-        )
-
-        capacity = np.sum(
-            np.log2(
-                1 +
-                (
-                    snr_linear / rank
-                ) *
-                selected_values ** 2
-            )
-        )
-
-        return float(capacity)
-
-    def calculate_bler(
-    self,
-    effective_snr_db,
-    mcs_threshold_db
-    ):
-
-    # A 3 dB margin above the MCS threshold,
-    # the BLER is approximately 12%.
-
-        margin = (
-            effective_snr_db -
-            mcs_threshold_db -
-            3.0
-        )
-
-        bler = 1 / (
-            1 + np.exp(
-                margin / 1.5
-            )
-        )
-
-        return float(
-            np.clip(
-                bler,
-                0.0,
-                1.0
-            )
-        )
-
-    def calculate_throughput(
-        self,
-        spectral_efficiency,
-        rank,
-        bler
-    ):
-
-        throughput = (
-            self.bandwidth_hz *
-            spectral_efficiency *
-            rank *
-            (1 - bler)
-        )
-
-        return float(
-            throughput
-        )
-
-    def calculate_throughput_mbps(
-        self,
-        throughput_bps
-    ):
-
-        return throughput_bps / 1e6

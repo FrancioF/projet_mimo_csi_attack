@@ -1,3 +1,1 @@
-numpy>=1.24
-pandas>=2.0
-matplotlib>=3.7
+numpy>=1.24\npandas>=2.0\nmatplotlib>=3.7\n

@@ -1,49 +1,21 @@
-# channel.py
 
+    
+  
 import numpy as np
+from config import CFG
+def generate_channel(n_slots=None,scenario="normal",rng=None):
+    rng=rng or np.random.default_rng(CFG.seed); n=n_slots or CFG.n_slots
+    sinr=np.full(n,CFG.baseline_sinr_db,dtype=float)
+    if scenario=="poor_coverage":
+        sinr[CFG.attack_start:CFG.attack_end]=3
+        sinr+=rng.normal(0,CFG.channel_noise_std_db,n)
+    elif scenario=="interference":
+        sinr[CFG.attack_start:CFG.attack_end]=5
+        sinr+=rng.normal(0,CFG.interference_noise_std_db,n)
+    elif scenario in ("normal","attack"):
+        sinr+=rng.normal(0,CFG.channel_noise_std_db,n)
+    else: raise ValueError("Unknown scenario: "+scenario)
+    h=(rng.normal(size=(n,CFG.n_rx,CFG.n_tx))+1j*rng.normal(size=(n,CFG.n_rx,CFG.n_tx)))/np.sqrt(2)
+    sv=np.linalg.svd(h,compute_uv=False); sv=sv/np.maximum(sv[:,:1],1e-12)
+    return sinr,sv
 
-
-class MIMOChannel:
-
-    def __init__(self, n_tx, n_rx, rng):
-
-        self.n_tx = n_tx
-        self.n_rx = n_rx
-        self.rng = rng
-
-    def generate(self):
-
-        real = self.rng.normal(
-            0,
-            1,
-            size=(self.n_rx, self.n_tx)
-        )
-
-        imag = self.rng.normal(
-            0,
-            1,
-            size=(self.n_rx, self.n_tx)
-        )
-
-        H = (real + 1j * imag) / np.sqrt(2)
-
-        return H
-
-    def singular_values(self, H):
-
-        singular_values = np.linalg.svd(
-            H,
-            compute_uv=False
-        )
-
-        return singular_values
-
-    def rank(self, H, tolerance=None):
-
-        if tolerance is None:
-            tolerance = 1e-10
-
-        return np.linalg.matrix_rank(
-            H,
-            tol=tolerance
-        )
