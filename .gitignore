@@ -1,0 +1,24 @@
+
+# Environnements Python
+venv/
+venv_5g/
+.venv/
+env/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*.so
+
+# Modèles et fichiers volumineux
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.h5
+*.pb
+
+# Logs et résultats
+logs/
+outputs/
+checkpoints/
